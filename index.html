@@ -341,31 +341,19 @@
       screens[name].classList.add("active");
     }
 
-    let usVoice = null;
-    function pickVoice() {
-      const voices = speechSynthesis.getVoices();
-      if (!voices.length) return;
-      const preferredNames = ["Samantha","Alex","Victoria","Aaron","Nicky","Allison","Ava","Susan","Google US English"];
-      for (const name of preferredNames) {
-        const v = voices.find(v => v.name.includes(name) && v.lang.startsWith("en"));
-        if (v) { usVoice = v; return; }
+    let currentAudio = null;
+    function speak(word) {
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
       }
-      usVoice = voices.find(v => v.lang === "en-US") || voices.find(v => v.lang.startsWith("en")) || voices[0];
-    }
-    pickVoice();
-    if (typeof speechSynthesis !== "undefined") {
-      speechSynthesis.onvoiceschanged = pickVoice;
+      currentAudio = new Audio(`audio/${word}.mp3`);
+      currentAudio.play().catch(() => {});
     }
 
-    function speak(text) {
-      if (!("speechSynthesis" in window)) return;
-      try { speechSynthesis.cancel(); } catch(e) {}
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = "en-US";
-      u.rate = 0.85;
-      u.pitch = 1.0;
-      if (usVoice) u.voice = usVoice;
-      speechSynthesis.speak(u);
+    function preloadAudio(word) {
+      const a = new Audio(`audio/${word}.mp3`);
+      a.preload = "auto";
     }
 
     const state = {
@@ -469,7 +457,7 @@
 
       document.querySelectorAll("[data-goto]").forEach(btn => {
         btn.addEventListener("click", () => {
-          try { speechSynthesis.cancel(); } catch(e) {}
+          if (currentAudio) { currentAudio.pause(); currentAudio = null; }
           show(btn.dataset.goto);
         });
       });
