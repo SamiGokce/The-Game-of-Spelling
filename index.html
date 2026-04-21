@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <meta name="title" content="The Game of Spelling">
+  <meta name="description" content="Listen and spell. Four difficulty levels from Easy to Insurmountable.">
+  <meta name="theme-color" content="#F1EADD">
+
+  <title>The Game of Spelling</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: rgba(0,0,0,0) !important;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      touch-action: manipulation;
+      box-sizing: border-box;
+    }
+
+    *:focus { outline: none !important; }
+
+    html, body {
+      background: #F1EADD !important;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: 'Noto Serif', serif;
+      color: #221F1F;
+      overflow-x: hidden;
+    }
+
+    input {
+      -webkit-user-select: text;
+      -moz-user-select: text;
+      -ms-user-select: text;
+      user-select: text;
+    }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .screen.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    h1 {
+      font-size: 64px;
+      font-weight: 700;
+      margin: 0 0 16px;
+      letter-spacing: -0.5px;
+      text-align: center;
+      line-height: 1.05;
+    }
+
+    .subtitle {
+      font-size: 18px;
+      color: #075B5E;
+      margin: 0 0 48px;
+      text-align: center;
+      font-weight: 400;
+    }
+
+    .btn {
+      font-family: 'Noto Serif', serif;
+      font-size: 22px;
+      font-weight: 600;
+      padding: 18px 40px;
+      border: 2px solid #221F1F;
+      border-radius: 14px;
+      background: #fff;
+      color: #221F1F;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      box-shadow: 0 4px 0 #221F1F;
+      min-width: 260px;
+    }
+
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #221F1F; }
+    .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #221F1F; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important; box-shadow: 0 4px 0 #221F1F !important; }
+
+    .btn.primary { background: #9FC87E; }
+    .btn.easy    { background: #9FC87E; }
+    .btn.medium  { background: #075B5E; color: #F1EADD; }
+    .btn.hard    { background: #9B140C; color: #F1EADD; }
+    .btn.insurmountable { background: #221F1F; color: #F1EADD; }
+
+    .levels {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .back {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      background: transparent;
+      border: none;
+      font-family: 'Noto Serif', serif;
+      font-size: 20px;
+      color: #221F1F;
+      cursor: pointer;
+      padding: 10px 14px;
+      font-weight: 600;
+    }
+    .back:hover { color: #075B5E; }
+
+    .hud {
+      position: fixed;
+      top: 20px;
+      right: 24px;
+      display: flex;
+      gap: 20px;
+      align-items: center;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .hearts { letter-spacing: 2px; font-size: 24px; color: #9B140C; }
+    .score  { color: #075B5E; }
+
+    .game-level-pill {
+      position: fixed;
+      top: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #075B5E;
+    }
+
+    .game-main {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 32px;
+      width: 100%;
+      max-width: 560px;
+    }
+
+    .speaker-btn {
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      border: 3px solid #221F1F;
+      background: #9FC87E;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 0 #221F1F;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .speaker-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 0 #221F1F; }
+    .speaker-btn:active { transform: translateY(3px); box-shadow: 0 3px 0 #221F1F; }
+    .speaker-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .speaker-btn svg { width: 80px; height: 80px; }
+
+    .replays-left {
+      font-size: 14px;
+      color: #075B5E;
+      margin-top: -16px;
+      height: 18px;
+      font-weight: 600;
+    }
+
+    .spell-input {
+      width: 100%;
+      font-family: 'Noto Serif', serif;
+      font-size: 32px;
+      font-weight: 600;
+      padding: 16px 20px;
+      border: 2px solid #221F1F;
+      border-radius: 14px;
+      background: #fff;
+      color: #221F1F;
+      text-align: center;
+      letter-spacing: 2px;
+      outline: none;
+    }
+    .spell-input::placeholder { color: #221F1F44; letter-spacing: 1px; }
+    .spell-input:focus { box-shadow: 0 0 0 3px #9FC87E; }
+
+    .feedback {
+      font-size: 22px;
+      font-weight: 600;
+      height: 32px;
+      text-align: center;
+    }
+    .feedback.correct { color: #075B5E; }
+    .feedback.wrong   { color: #9B140C; }
+
+    .end-score {
+      font-size: 96px;
+      font-weight: 700;
+      color: #075B5E;
+      margin: 0 0 8px;
+      line-height: 1;
+    }
+    .end-label { font-size: 18px; color: #221F1F; margin: 0 0 40px; }
+
+    .end-actions {
+      display: flex;
+      gap: 14px;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    @media (max-width: 560px) {
+      h1 { font-size: 44px; }
+      .subtitle { font-size: 16px; margin-bottom: 32px; }
+      .btn { font-size: 19px; padding: 16px 28px; min-width: 220px; }
+      .speaker-btn { width: 140px; height: 140px; }
+      .speaker-btn svg { width: 64px; height: 64px; }
+      .spell-input { font-size: 26px; }
+      .end-score { font-size: 72px; }
+      .hud { font-size: 16px; top: 16px; right: 16px; gap: 14px; }
+      .hearts { font-size: 20px; }
+      .back { font-size: 18px; top: 14px; left: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="screen-title" class="screen active">
+    <h1>The Game<br>of Spelling</h1>
+    <p class="subtitle">Listen. Type. Learn.</p>
+    <button class="btn primary" id="startBtn">Start</button>
+  </div>
+
+  <div id="screen-level" class="screen">
+    <button class="back" data-goto="title">&larr; Back</button>
+    <h1>Choose a Level</h1>
+    <p class="subtitle">How much punishment can you handle?</p>
+    <div class="levels">
+      <button class="btn easy"          data-level="easy">Easy</button>
+      <button class="btn medium"        data-level="medium">Medium</button>
+      <button class="btn hard"          data-level="hard">Hard</button>
+      <button class="btn insurmountable" data-level="insurmountable">Insurmountable</button>
+    </div>
+  </div>
+
+  <div id="screen-game" class="screen">
+    <button class="back" data-goto="level">&larr; Back</button>
+    <div class="game-level-pill" id="levelPill">Easy</div>
+    <div class="hud">
+      <div class="hearts" id="heartsEl">&#9829;&#9829;&#9829;</div>
+      <div class="score"><span id="scoreEl">0</span> pts</div>
+    </div>
+
+    <div class="game-main">
+      <button class="speaker-btn" id="speakerBtn" aria-label="Hear word">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#221F1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#221F1F"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+      </button>
+      <div class="replays-left" id="replaysLeft">Tap to hear the word</div>
+      <input class="spell-input" id="spellInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="type the word">
+      <div class="feedback" id="feedbackEl"></div>
+      <button class="btn primary" id="submitBtn">Submit</button>
+    </div>
+  </div>
+
+  <div id="screen-end" class="screen">
+    <p class="end-label">Final Score</p>
+    <h1 class="end-score" id="finalScoreEl">0</h1>
+    <p class="end-label" id="endSummaryEl">You spelled 0 words correctly.</p>
+    <div class="end-actions">
+      <button class="btn primary" id="playAgainBtn">Play Again</button>
+      <button class="btn" id="menuBtn">Change Level</button>
+    </div>
+  </div>
+
+  <script>
+    const WORDS = {
+      easy: [
+        "cat","dog","sun","book","tree","rain","blue","fish","bird","frog",
+        "milk","star","moon","ball","cake","pink","farm","lamp","desk","pool",
+        "rope","corn","bear","duck","snow","jump","cold","song","fast","road"
+      ],
+      medium: [
+        "planet","garden","yellow","window","animal","guitar","doctor","flower","bottle","pillow",
+        "basket","castle","friend","pencil","silver","jungle","pocket","singer","family","mountain",
+        "picture","teacher","morning","brother","chicken","village","perfect","airport","kitchen","evening"
+      ],
+      hard: [
+        "necessary","receive","separate","believe","occasion","conscience","rhythm","bureaucrat","independent","fluorescent",
+        "government","embarrass","millennium","privilege","liaison","cemetery","vacuum","weird","foreign","maintenance",
+        "surveillance","acquaintance","questionnaire","occurred","committee","definitely","restaurant","knowledge","mischievous","accommodate"
+      ],
+      insurmountable: [
+        "onomatopoeia","reconnaissance","lieutenant","entrepreneur","parliament","silhouette","rendezvous","chrysanthemum","idiosyncrasy","kaleidoscope",
+        "connoisseur","pharaoh","apocalypse","hemorrhage","mnemonic","pseudonym","archaeology","synchronize","phenomenon","choreography",
+        "psychiatrist","juxtaposition","paraphernalia","exhilaration","bourgeoisie","labyrinth","omniscient","ubiquitous","camaraderie","effervescent"
+      ]
+    };
+
+    const POINTS = { easy: 10, medium: 20, hard: 35, insurmountable: 60 };
+    const LEVEL_LABEL = { easy: "Easy", medium: "Medium", hard: "Hard", insurmountable: "Insurmountable" };
+
+    const $ = id => document.getElementById(id);
+
+    const screens = {
+      title: $("screen-title"),
+      level: $("screen-level"),
+      game:  $("screen-game"),
+      end:   $("screen-end"),
+    };
+
+    function show(name) {
+      Object.values(screens).forEach(s => s.classList.remove("active"));
+      screens[name].classList.add("active");
+    }
+
+    let usVoice = null;
+    function pickVoice() {
+      const voices = speechSynthesis.getVoices();
+      if (!voices.length) return;
+      const preferredNames = ["Samantha","Alex","Victoria","Aaron","Nicky","Allison","Ava","Susan","Google US English"];
+      for (const name of preferredNames) {
+        const v = voices.find(v => v.name.includes(name) && v.lang.startsWith("en"));
+        if (v) { usVoice = v; return; }
+      }
+      usVoice = voices.find(v => v.lang === "en-US") || voices.find(v => v.lang.startsWith("en")) || voices[0];
+    }
+    pickVoice();
+    if (typeof speechSynthesis !== "undefined") {
+      speechSynthesis.onvoiceschanged = pickVoice;
+    }
+
+    function speak(text) {
+      if (!("speechSynthesis" in window)) return;
+      try { speechSynthesis.cancel(); } catch(e) {}
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-US";
+      u.rate = 0.85;
+      u.pitch = 1.0;
+      if (usVoice) u.voice = usVoice;
+      speechSynthesis.speak(u);
+    }
+
+    const state = {
+      level: "easy",
+      hearts: 3,
+      score: 0,
+      correctCount: 0,
+      currentWord: "",
+      replaysUsed: 0,
+      queue: [],
+      locked: false,
+    };
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function renderHUD() {
+      $("heartsEl").innerHTML = "&#9829;".repeat(state.hearts) + "<span style='opacity:0.2'>" + "&#9829;".repeat(3 - state.hearts) + "</span>";
+      $("scoreEl").textContent = state.score;
+    }
+
+    function updateReplaysLabel() {
+      const left = 2 - state.replaysUsed;
+      if (left <= 0) {
+        $("replaysLeft").textContent = "No replays left";
+      } else {
+        $("replaysLeft").textContent = left === 2 ? "Tap to hear again (2 replays left)" : "Tap to hear again (1 replay left)";
+      }
+      $("speakerBtn").disabled = left <= 0;
+    }
+
+    function nextWord() {
+      if (state.queue.length === 0) state.queue = shuffle(WORDS[state.level]);
+      state.currentWord = state.queue.shift();
+      state.replaysUsed = 0;
+      $("spellInput").value = "";
+      $("feedbackEl").textContent = "";
+      $("feedbackEl").className = "feedback";
+      updateReplaysLabel();
+      $("spellInput").focus();
+      setTimeout(() => speak(state.currentWord), 300);
+    }
+
+    function startGame(level) {
+      state.level = level;
+      state.hearts = 3;
+      state.score = 0;
+      state.correctCount = 0;
+      state.queue = shuffle(WORDS[level]);
+      state.locked = false;
+      $("levelPill").textContent = LEVEL_LABEL[level];
+      renderHUD();
+      show("game");
+      nextWord();
+    }
+
+    function endGame() {
+      $("finalScoreEl").textContent = state.score;
+      const word = state.correctCount === 1 ? "word" : "words";
+      $("endSummaryEl").textContent = `You spelled ${state.correctCount} ${word} correctly.`;
+      show("end");
+    }
+
+    function submitAnswer() {
+      if (state.locked) return;
+      const guess = $("spellInput").value.trim().toLowerCase();
+      if (!guess) return;
+      state.locked = true;
+
+      const correct = guess === state.currentWord.toLowerCase();
+      if (correct) {
+        state.score += POINTS[state.level];
+        state.correctCount += 1;
+        $("feedbackEl").textContent = "Correct";
+        $("feedbackEl").className = "feedback correct";
+      } else {
+        state.hearts -= 1;
+        $("feedbackEl").innerHTML = `Wrong &mdash; it was <em>${state.currentWord}</em>`;
+        $("feedbackEl").className = "feedback wrong";
+      }
+      renderHUD();
+
+      setTimeout(() => {
+        state.locked = false;
+        if (state.hearts <= 0) {
+          endGame();
+        } else {
+          nextWord();
+        }
+      }, correct ? 900 : 1800);
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      $("startBtn").addEventListener("click", () => show("level"));
+
+      document.querySelectorAll("[data-goto]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          try { speechSynthesis.cancel(); } catch(e) {}
+          show(btn.dataset.goto);
+        });
+      });
+
+      document.querySelectorAll("[data-level]").forEach(btn => {
+        btn.addEventListener("click", () => startGame(btn.dataset.level));
+      });
+
+      $("speakerBtn").addEventListener("click", () => {
+        if (state.replaysUsed >= 2) return;
+        state.replaysUsed += 1;
+        updateReplaysLabel();
+        speak(state.currentWord);
+      });
+
+      $("submitBtn").addEventListener("click", submitAnswer);
+
+      $("spellInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          submitAnswer();
+        }
+      });
+
+      $("playAgainBtn").addEventListener("click", () => startGame(state.level));
+      $("menuBtn").addEventListener("click", () => show("level"));
+    });
+  </script>
+</body>
+</html>
